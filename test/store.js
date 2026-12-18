@@ -1,3 +1,4 @@
+const { describe, it, afterEach } = require('node:test')
 const assert = require('assert')
 
 // express-session way
@@ -8,16 +9,20 @@ function createStore (options) {
   return new session.MemoryStore(options)
 }
 
-describe('MemoryStore', function (done) {
+describe('MemoryStore', function () {
+  // store created by the running test, stopped after each test
+  let current
+
   afterEach(function () {
-    if (this.store) {
-      this.store.stopInterval()
+    if (current) {
+      current.stopInterval()
+      current = null
     }
   })
 
-  it('constructor should use default options', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('constructor should use default options', function (t, done) {
+    current = createStore()
+    const store = current
     assert.ok(store.options, 'should have an option object')
     assert.strictEqual(store.options.max, Infinity, 'max option should be Infinity')
     assert.strictEqual(store.options.checkPeriod, undefined, 'checkPeriod undefined by default')
@@ -26,15 +31,15 @@ describe('MemoryStore', function (done) {
     done()
   })
 
-  it('should set options', function (done) {
-    this.store = createStore({
+  it('should set options', function (t, done) {
+    current = createStore({
       max: 10,
       checkPeriod: 10 * 1000,
       ttl: 36000,
       dispose: null,
       stale: true
     })
-    const store = this.store
+    const store = current
     assert.strictEqual(store.options.max, 10, 'should set the max option')
     assert.strictEqual(store.options.checkPeriod, 10 * 1000, 'should set checkPeriod')
     assert.strictEqual(store.options.ttl, 36000, 'should set the TTL')
@@ -43,22 +48,22 @@ describe('MemoryStore', function (done) {
     done()
   })
 
-  it('should preserve falsy numeric options', function (done) {
-    this.store = createStore({ max: 0 })
-    assert.strictEqual(this.store.options.max, 0, 'should keep max=0 instead of replacing it')
+  it('should preserve falsy numeric options', function (t, done) {
+    current = createStore({ max: 0 })
+    assert.strictEqual(current.options.max, 0, 'should keep max=0 instead of replacing it')
     done()
   })
 
-  it('should not set the interval to check for expired entries by default', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should not set the interval to check for expired entries by default', function (t, done) {
+    current = createStore()
+    const store = current
     assert.strictEqual(store._checkInterval, undefined, 'should not exist')
     done()
   })
 
-  it('should only contain 10 items', function (done) {
-    this.store = createStore({ max: 10 })
-    const store = this.store
+  it('should only contain 10 items', function (t, done) {
+    current = createStore({ max: 10 })
+    const store = current
 
     for (let i = 0; i < 15; i++) {
       store.set(i, { cookie: { expires: new Date((new Date()).valueOf() + 60 * 10 * 1000) } })
@@ -71,9 +76,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should delete the first item', function (done) {
-    this.store = createStore({ max: 10 })
-    const store = this.store
+  it('should delete the first item', function (t, done) {
+    current = createStore({ max: 10 })
+    const store = current
 
     for (let i = 0; i < 15; i++) {
       store.set(i, { cookie: { expires: new Date((new Date()).valueOf() + 60 * 10 * 1000) } })
@@ -88,9 +93,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should delete the last item', function (done) {
-    this.store = createStore({ max: 10 })
-    const store = this.store
+  it('should delete the last item', function (t, done) {
+    current = createStore({ max: 10 })
+    const store = current
 
     for (let i = 0; i < 10; i++) {
       store.set(i, { cookie: { expires: new Date((new Date()).valueOf() + 60 * 10 * 1000) } })
@@ -115,9 +120,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should set and get a sample entry', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should set and get a sample entry', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.set('hello', { cookie: {}, sample: true })
     store.get('hello', function (err, val) {
@@ -127,9 +132,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should not persist sessions that fail to serialize', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should not persist sessions that fail to serialize', function (t, done) {
+    current = createStore()
+    const store = current
     const circularSession = { cookie: {} }
     circularSession.self = circularSession
 
@@ -148,8 +153,8 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should allow custom serializers', function (done) {
-    this.store = createStore({
+  it('should allow custom serializers', function (t, done) {
+    current = createStore({
       serializer: {
         stringify: function (value) {
           return Buffer.from(JSON.stringify(value)).toString('base64')
@@ -159,7 +164,7 @@ describe('MemoryStore', function (done) {
         }
       }
     })
-    const store = this.store
+    const store = current
 
     store.set('hello', { cookie: {}, sample: true }, function (err) {
       if (err) return done(err)
@@ -171,9 +176,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should set TTL from cookie.maxAge', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should set TTL from cookie.maxAge', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.set('hello', { cookie: { maxAge: 400 }, sample: true })
     store.get('hello', function (err, val) {
@@ -189,9 +194,9 @@ describe('MemoryStore', function (done) {
     }, 500)
   })
 
-  it('should not get empty entry', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should not get empty entry', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.get('', function (err, val) {
       if (err) return done(err)
@@ -200,9 +205,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should not get a deleted entry', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should not get a deleted entry', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.set('foo', { cookie: {} })
     store.get('foo', function (err, val) {
@@ -217,9 +222,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should not get an expired entry', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should not get an expired entry', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.set('hello', { cookie: { maxAge: 200 }, sample: true })
     setTimeout(function () {
@@ -231,9 +236,9 @@ describe('MemoryStore', function (done) {
     }, 300)
   })
 
-  it('should enable automatic prune for expired entries', function (done) {
-    this.store = createStore({ checkPeriod: 300 })
-    const store = this.store
+  it('should enable automatic prune for expired entries', function (t, done) {
+    current = createStore({ checkPeriod: 300 })
+    const store = current
 
     store.set('foo', { cookie: { maxAge: 150 } })
     store.set('bar', { cookie: { maxAge: 150 } })
@@ -250,9 +255,9 @@ describe('MemoryStore', function (done) {
     }, 500)
   })
 
-  it('automatic check for expired entries should be disabled', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('automatic check for expired entries should be disabled', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.set('foo', { cookie: { maxAge: 150 } })
     store.set('bar', { cookie: { maxAge: 150 } })
@@ -269,9 +274,9 @@ describe('MemoryStore', function (done) {
     }, 500)
   })
 
-  it('should touch a given entry', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should touch a given entry', function (t, done) {
+    current = createStore()
+    const store = current
 
     store.set('hei', { cookie: { maxAge: 50 } })
     store.touch('hei', { cookie: { maxAge: 300 } })
@@ -284,9 +289,9 @@ describe('MemoryStore', function (done) {
     }, 200)
   })
 
-  it('should fetch all entries Ids', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should fetch all entries Ids', function (t, done) {
+    current = createStore()
+    const store = current
 
     const k = 10
     for (let i = 0; i < k; i++) { store.set('sess' + i, { cookie: { maxAge: 1000 } }) }
@@ -302,9 +307,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should fetch all entries values', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should fetch all entries values', function (t, done) {
+    current = createStore()
+    const store = current
 
     const k = 10
     for (let i = 0; i < k; i++) { store.set('sess-' + i, { cookie: { maxAge: 1000 }, i }) }
@@ -320,9 +325,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should count all entries in the store', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should count all entries in the store', function (t, done) {
+    current = createStore()
+    const store = current
 
     const k = 10
     for (let i = 0; i < k; i++) { store.set(i, { cookie: { maxAge: 1000 } }) }
@@ -334,9 +339,9 @@ describe('MemoryStore', function (done) {
     })
   })
 
-  it('should delete all entries from the store', function (done) {
-    this.store = createStore()
-    const store = this.store
+  it('should delete all entries from the store', function (t, done) {
+    current = createStore()
+    const store = current
 
     const k = 10
     for (let i = 0; i < k; i++) { store.set(i, { cookie: { maxAge: 1000 } }) }
@@ -349,6 +354,51 @@ describe('MemoryStore', function (done) {
     store.length(function (err, n) {
       if (err) return done(err)
       assert.strictEqual(n, 0, 'store should be empty')
+      done()
+    })
+  })
+
+  it('should expire immediately when cookie.maxAge is 0', function (t, done) {
+    current = createStore()
+    const store = current
+    store.set('zero', { cookie: { maxAge: 0 } }, function (err) {
+      if (err) return done(err)
+      store.get('zero', function (err, val) {
+        if (err) return done(err)
+        assert.strictEqual(val, undefined, 'session with maxAge 0 must not be stored')
+        done()
+      })
+    })
+  })
+
+  it('should expire immediately when ttl option is 0 or NaN', function (t, done) {
+    const store = current = createStore({ ttl: 0 })
+    store.set('zero', { cookie: {} })
+    store.get('zero', function (err, val) {
+      if (err) return done(err)
+      assert.strictEqual(val, undefined, 'session with ttl 0 must not be stored')
+      store.stopInterval()
+      const nanStore = createStore({ ttl: function () { return NaN } })
+      nanStore.set('nan', { cookie: {} })
+      nanStore.get('nan', function (err, val) {
+        nanStore.stopInterval()
+        if (err) return done(err)
+        assert.strictEqual(val, undefined, 'session with NaN ttl must not be stored')
+        done()
+      })
+    })
+  })
+
+  it('should delete an existing session when set or touched with a 0 ttl', function (t, done) {
+    current = createStore()
+    const store = current
+    store.set('a', { cookie: { maxAge: 1000 } })
+    store.set('b', { cookie: { maxAge: 1000 } })
+    store.set('a', { cookie: { maxAge: 0 } })
+    store.touch('b', { cookie: { maxAge: 0 } })
+    store.length(function (err, n) {
+      if (err) return done(err)
+      assert.strictEqual(n, 0, 'both sessions should be removed')
       done()
     })
   })
