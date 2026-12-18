@@ -13,7 +13,7 @@
     "url": "git+https://github.com/roccomuso/memorystore.git"
   },
   "engines": {
-    "node": ">=0.10"
+    "node": ">=6"
   },
   "keywords": [
     "express-session",
